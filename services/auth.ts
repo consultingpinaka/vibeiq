@@ -1,0 +1,288 @@
+import { supabase } from '@/lib/supabase';
+import { User } from '@/types/user';
+
+export class AuthService {
+  static async signUp(email: string, password: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: 'https://jxl21lp8303vlyv.boltexpo.dev/auth/callback'
+        }
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      if (data.user) {
+        // Create user profile in our users table
+        try {
+          const { data: profileData, error: profileError } = await supabase
+            .from('users')
+            .insert([{ 
+              id: data.user.id,
+              email: data.user.email!,
+            }]);
+
+          if (profileError) {
+            if (profileError.code === '23505') {
+              // Profile already exists, show alert and return error
+              alert('Profile already exist. Please Signin!');
+              return { success: false, error: 'Profile already exist. Please Signin!' };
+            } else {
+              console.error('Insert error:', profileError);
+              alert('Something went wrong. Please try again later.');
+              return { success: false, error: 'Something went wrong. Please try again later.' };
+            }
+          }
+          
+          // Profile creation successful
+          console.log('User saved successfully:', profileData);
+          return { success: true };
+        } catch (e) {
+          console.error('Unexpected error:', e);
+          return { success: false, error: 'Unexpected error occurred. Please check your internet connection.' };
+        }
+
+      }
+      
+      // If no user was created, return error
+      return { success: false, error: 'User creation failed' };
+    } catch (error) {
+      console.error('Signup error:', error);
+      // Check if it's a user already exists error
+      if (error?.message && error.message.includes('already registered')) {
+        return { success: false, error: 'Profile already exist. Please Signin!' };
+      }
+      return { success: false, error: 'An unexpected error occurred' };
+    }
+  }
+
+  static async signIn(email: string, password?: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      if (password) {
+        // Sign in with email and password
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (error) {
+          // Check if it's a user not found or invalid credentials error
+          if (error.message.includes('Email not confirmed')) {
+            return { success: false, error: "Please verify your email address before signing in. Check your inbox for the verification link." };
+          } else if (error.message.includes('Invalid login credentials') || 
+                     error.message.includes('User not found')) {
+            return { success: false, error: "User Doesn't exist - Please Signup" };
+          }
+          return { success: false, error: error.message };
+        }
+
+        return { success: true };
+      } else {
+        // For backward compatibility with email-only login
+        // In production, you might want to remove this or implement magic links
+        const { data, error } = await supabase.auth.signInWithOtp({
+          email,
+          options: {
+            shouldCreateUser: true,
+          },
+        });
+
+        if (error) {
+          return { success: false, error: error.message };
+        }
+
+        return { success: true };
+      }
+    } catch (error) {
+      console.error('Signin error:', error);
+      return { success: false, error: 'An unexpected error occurred' };
+    }
+  }
+
+  static async logout(): Promise<void> {
+    try {
+      await supabase.auth.signOut();
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  }
+
+  static async resetPassword(email: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: 'myapp://reset-password',
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('Password reset error:', error);
+      return { success: false, error: 'An unexpected error occurred' };
+    }
+  }
+
+  static async updatePassword(newPassword: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('Password update error:', error);
+      return { success: false, error: 'An unexpected error occurred' };
+    }
+  }
+
+  static async isAuthenticated(): Promise<boolean> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      return !!session;
+    } catch (error) {
+      console.error('Auth check error:', error);
+      return false;
+    }
+  }
+
+  static async getCurrentUser(): Promise<User | null> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) return null;
+
+      const { data: profile, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (error || !profile) {
+        if (error) {
+          console.error('Profile fetch error:', error);
+        } else {
+          console.error('Profile not found for authenticated user:', user.id);
+          
+          // Automatically create profile for authenticated user
+          try {
+            const { data: newProfile, error: insertError } = await supabase
+              .from('users')
+              .insert([{ 
+                id: user.id,
+                email: user.email!,
+              }])
+              .select()
+              .single();
+
+            if (insertError) {
+              console.error('Failed to create user profile:', insertError);
+              return null;
+            }
+
+            // Return the newly created profile
+            return {
+              id: newProfile.id,
+              email: newProfile.email,
+              name: newProfile.name || '',
+              age: newProfile.age || 0,
+              dateOfBirth: newProfile.date_of_birth ? new Date(newProfile.date_of_birth) : new Date(),
+              sex: newProfile.sex || 'male',
+              currentJob: newProfile.current_job || '',
+              location: newProfile.location || '',
+              nativeCountry: newProfile.native_country || '',
+              hobbies: newProfile.hobbies || undefined,
+              moreAboutYou: newProfile.more_about_you || undefined,
+              onboardingCompleted: newProfile.onboarding_completed || false,
+              relationshipStatus: newProfile.relationship_status || 'single',
+              partnerName: newProfile.partner_name || undefined,
+              relationshipDuration: newProfile.relationship_duration || undefined,
+              additionalDetails: newProfile.additional_details || undefined,
+              createdAt: new Date(newProfile.created_at || Date.now()),
+            };
+          } catch (createError) {
+            console.error('Error creating user profile:', createError);
+            return null;
+          }
+        }
+        return null;
+      }
+
+      return {
+        id: profile.id,
+        email: profile.email,
+        name: profile.name || '',
+        age: profile.age || 0,
+        dateOfBirth: profile.date_of_birth ? new Date(profile.date_of_birth) : new Date(),
+        sex: profile.sex || 'male',
+        currentJob: profile.current_job || '',
+        location: profile.location || '',
+        nativeCountry: profile.native_country || '',
+        hobbies: profile.hobbies || undefined,
+        moreAboutYou: profile.more_about_you || undefined,
+        onboardingCompleted: profile.onboarding_completed || false,
+        relationshipStatus: profile.relationship_status || 'single',
+        partnerName: profile.partner_name || undefined,
+        relationshipDuration: profile.relationship_duration || undefined,
+        additionalDetails: profile.additional_details || undefined,
+        createdAt: new Date(profile.created_at || Date.now()),
+      };
+    } catch (error) {
+      console.error('Get user error:', error);
+      return null;
+    }
+  }
+
+  static async saveUser(user: User): Promise<void> {
+    try {
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      
+      if (!authUser) {
+        throw new Error('No authenticated user');
+      }
+
+      const { error } = await supabase
+        .from('users')
+        .upsert({
+          id: authUser.id,
+          email: user.email,
+          name: user.name,
+          age: user.age,
+          date_of_birth: user.dateOfBirth?.toISOString().split('T')[0] || null,
+          sex: user.sex,
+          current_job: user.currentJob,
+          location: user.location,
+          native_country: user.nativeCountry,
+          hobbies: user.hobbies || null,
+          more_about_you: user.moreAboutYou || null,
+          onboarding_completed: user.onboardingCompleted,
+          relationship_status: user.relationshipStatus,
+          partner_name: user.partnerName || null,
+          relationship_duration: user.relationshipDuration || null,
+          additional_details: user.additionalDetails || null,
+        });
+
+      if (error) {
+        throw error;
+      }
+    } catch (error) {
+      console.error('Save user error:', error);
+      throw error;
+    }
+  }
+
+  // Legacy method for backward compatibility
+  static async login(email: string): Promise<boolean> {
+    const result = await this.signIn(email);
+    return result.success;
+  }
+}
