@@ -52,13 +52,6 @@ export default function SettingsScreen() {
               setTimeout(() => {
                 router.replace('/');
               }, 100);
-              
-              // Backup navigation method
-              setTimeout(() => {
-                if (typeof window !== 'undefined') {
-                  window.location.href = '/';
-                }
-              }, 500);
             } catch (error) {
               console.error('Logout error:', error);
               Alert.alert('Error', 'Failed to sign out. Please try again.');
