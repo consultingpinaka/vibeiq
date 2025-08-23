@@ -9,7 +9,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { CircleCheck as CheckCircle, Chrome as Home, Receipt } from 'lucide-react-native';
+import { CircleCheck as CheckCircle, Chromium as Home, Receipt } from 'lucide-react-native';
 import { StripeService } from '@/services/stripe';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { products } from '@/src/stripe-config';
