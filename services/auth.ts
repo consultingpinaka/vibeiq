@@ -362,15 +362,6 @@ export class AuthService {
     try {
       console.log('Starting logout process...');
       
-      // Clear any stored data first
-      try {
-        const AsyncStorage = await import('@react-native-async-storage/async-storage');
-        await AsyncStorage.default.clear();
-        console.log('AsyncStorage cleared');
-      } catch (storageError) {
-        console.error('Error clearing AsyncStorage:', storageError);
-      }
-      
       // Sign out from Supabase
       const { error } = await supabase.auth.signOut();
       if (error) {
@@ -379,13 +370,14 @@ export class AuthService {
       }
       console.log('Supabase signOut completed');
       
-      // Force a session check to ensure logout is complete
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        console.error('Session still exists after logout');
-        throw new Error('Logout incomplete - session still active');
+      // Clear any stored data after successful logout
+      try {
+        const AsyncStorage = await import('@react-native-async-storage/async-storage');
+        await AsyncStorage.default.clear();
+        console.log('AsyncStorage cleared');
+      } catch (storageError) {
+        console.error('Error clearing AsyncStorage:', storageError);
       }
-      console.log('Logout verification complete - no active session');
     } catch (error) {
       console.error('Logout error:', error);
       throw error;

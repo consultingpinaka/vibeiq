@@ -60,18 +60,28 @@ export default function IndexScreen() {
 
   const checkAuthStatus = async () => {
     try {
+      console.log('Checking authentication status...');
       const isAuthenticated = await AuthService.isAuthenticated();
+      console.log('Is authenticated:', isAuthenticated);
+      
       if (isAuthenticated) {
         const user = await AuthService.getCurrentUser();
+        console.log('Current user:', user?.name, 'Onboarding completed:', user?.onboardingCompleted);
+        
         if (user?.onboardingCompleted) {
+          console.log('Redirecting to tabs');
           router.replace('/(tabs)');
         } else {
+          console.log('Redirecting to onboarding');
           router.replace('/onboarding');
         }
+      } else {
+        console.log('User not authenticated, staying on signin screen');
       }
     } catch (error) {
       console.error('Auth check error:', error);
     } finally {
+      console.log('Setting isCheckingAuth to false');
       setIsCheckingAuth(false);
     }
   };
