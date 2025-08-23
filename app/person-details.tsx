@@ -92,7 +92,6 @@ export default function PersonDetailsScreen() {
         moreAboutPerson: person.more_about_person || '',
       });
     }
-    setShowDropdown(false);
   };
 
   const filteredPersons = previousPersons.filter(person =>
@@ -274,10 +273,6 @@ export default function PersonDetailsScreen() {
                       }}
                       placeholder="Type or select a person from previous analyses"
                       onFocus={() => setShowDropdown(true)}
-                      onBlur={() => {
-                        // Delay hiding dropdown to allow for item selection
-                        setTimeout(() => setShowDropdown(false), 200);
-                      }}
                     />
                     <TouchableOpacity
                       style={styles.dropdownToggle}
@@ -292,7 +287,10 @@ export default function PersonDetailsScreen() {
                           <TouchableOpacity
                             key={person.id}
                             style={styles.dropdownItem}
-                            onPress={() => handlePersonSelect(person.id)}
+                            onPress={() => {
+                              handlePersonSelect(person.id);
+                              setShowDropdown(false);
+                            }}
                           >
                             <View style={styles.personInfo}>
                               <Text style={styles.personName}>{person.name}</Text>
