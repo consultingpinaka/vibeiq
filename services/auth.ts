@@ -2,6 +2,113 @@ import { supabase } from '@/lib/supabase';
 import { User } from '@/types/user';
 
 export class AuthService {
+  static async signUpWithPhone(phone: string, password: string): Promise<{ success: boolean; error?: string; message?: string }> {
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        phone,
+        password,
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      if (data.user) {
+        // Create user profile in our users table
+        try {
+          const { data: profileData, error: profileError } = await supabase
+            .from('users')
+            .insert([{ 
+              id: data.user.id,
+              email: data.user.phone || `${data.user.phone}@phone.local`,
+            }]);
+
+          if (profileError) {
+            if (profileError.code === '23505') {
+              return { success: false, error: 'Phone number already registered. Please sign in!' };
+            } else {
+              console.error('Insert error:', profileError);
+              return { success: false, error: 'Something went wrong. Please try again later.' };
+            }
+          }
+          
+          return { 
+            success: true, 
+            message: 'Please check your phone for the verification code and enter it to complete signup.' 
+          };
+        } catch (e) {
+          console.error('Unexpected error:', e);
+          return { success: false, error: 'Unexpected error occurred. Please check your internet connection.' };
+        }
+      }
+      
+      return { success: false, error: 'User creation failed' };
+    } catch (error) {
+      console.error('Phone signup error:', error);
+      return { success: false, error: 'An unexpected error occurred' };
+    }
+  }
+
+  static async signInWithPhone(phone: string, password: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        phone,
+        password,
+      });
+
+      if (error) {
+        if (error.message.includes('Phone not confirmed')) {
+          return { success: false, error: "Please verify your phone number before signing in. Check your SMS for the verification code." };
+        } else if (error.message.includes('Invalid login credentials') || 
+                   error.message.includes('User not found')) {
+          return { success: false, error: "Phone number not registered - Please signup" };
+        }
+        return { success: false, error: error.message };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('Phone signin error:', error);
+      return { success: false, error: 'An unexpected error occurred' };
+    }
+  }
+
+  static async verifyOTP(phone: string, token: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        phone,
+        token,
+        type: 'sms',
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('OTP verification error:', error);
+      return { success: false, error: 'An unexpected error occurred' };
+    }
+  }
+
+  static async resendOTP(phone: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        phone,
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('Resend OTP error:', error);
+      return { success: false, error: 'An unexpected error occurred' };
+    }
+  }
+
   static async signUp(email: string, password: string): Promise<{ success: boolean; error?: string }> {
     try {
       const { data, error } = await supabase.auth.signUp({

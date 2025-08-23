@@ -16,6 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Heart, Mail, UserPlus, LogIn, Lock, Eye, EyeOff, Sparkles } from 'lucide-react-native';
+import { Phone } from 'lucide-react-native';
 import { AuthService } from '@/services/auth';
 
 const { width } = Dimensions.get('window');
@@ -32,7 +33,14 @@ export default function LoginScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [isSignupMode, setIsSignupMode] = useState(false);
+  const [loginMethod, setLoginMethod] = useState<'email' | 'phone'>('email');
+  const [phone, setPhone] = useState('');
+  const [showOTPVerification, setShowOTPVerification] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [verificationPhone, setVerificationPhone] = useState('');
   const [emailFocused, setEmailFocused] = useState(false);
+  const [phoneFocused, setPhoneFocused] = useState(false);
+  const [otpFocused, setOtpFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [confirmPasswordFocused, setConfirmPasswordFocused] = useState(false);
   const [showEmailConfirmation, setShowEmailConfirmation] = useState(false);
@@ -99,6 +107,24 @@ export default function LoginScreen() {
     return emailRegex.test(email);
   };
 
+  const validatePhone = (phone: string): boolean => {
+    // Basic phone validation - adjust regex based on your requirements
+    const phoneRegex = /^\+[1-9]\d{1,14}$/;
+    return phoneRegex.test(phone);
+  };
+
+  const formatPhoneNumber = (phone: string): string => {
+    // Remove all non-digit characters except +
+    let cleaned = phone.replace(/[^\d+]/g, '');
+    
+    // Ensure it starts with +
+    if (!cleaned.startsWith('+')) {
+      cleaned = '+' + cleaned;
+    }
+    
+    return cleaned;
+  };
+
   const validatePassword = (password: string): string | null => {
     if (password.length < 8) {
       return 'Password must be at least 8 characters long';
@@ -116,14 +142,27 @@ export default function LoginScreen() {
   };
 
   const handleAuth = async () => {
-    if (!email.trim()) {
-      Alert.alert('Missing Information', 'Please enter your email address');
-      return;
-    }
+    if (loginMethod === 'email') {
+      if (!email.trim()) {
+        Alert.alert('Missing Information', 'Please enter your email address');
+        return;
+      }
 
-    if (!validateEmail(email.trim())) {
-      Alert.alert('Invalid Email', 'Please enter a valid email address');
-      return;
+      if (!validateEmail(email.trim())) {
+        Alert.alert('Invalid Email', 'Please enter a valid email address');
+        return;
+      }
+    } else {
+      if (!phone.trim()) {
+        Alert.alert('Missing Information', 'Please enter your phone number');
+        return;
+      }
+
+      const formattedPhone = formatPhoneNumber(phone.trim());
+      if (!validatePhone(formattedPhone)) {
+        Alert.alert('Invalid Phone', 'Please enter a valid phone number with country code (e.g., +1234567890)');
+        return;
+      }
     }
 
     if (!password.trim()) {
@@ -151,19 +190,39 @@ export default function LoginScreen() {
     try {
       let result;
       if (isSignupMode) {
-        result = await AuthService.signUp(email.trim().toLowerCase(), password);
+        if (loginMethod === 'email') {
+          result = await AuthService.signUp(email.trim().toLowerCase(), password);
+        } else {
+          const formattedPhone = formatPhoneNumber(phone.trim());
+          result = await AuthService.signUpWithPhone(formattedPhone, password);
+        }
+        
         if (mounted.current && result.success) {
           if (result.message) {
             Alert.alert('Account Status', result.message);
           }
-          setSignupEmail(email.trim().toLowerCase());
-          if (mounted.current) {
-            setShowEmailConfirmation(true);
+          
+          if (loginMethod === 'email') {
+            setSignupEmail(email.trim().toLowerCase());
+            if (mounted.current) {
+              setShowEmailConfirmation(true);
+            }
+          } else {
+            setVerificationPhone(formatPhoneNumber(phone.trim()));
+            if (mounted.current) {
+              setShowOTPVerification(true);
+            }
           }
           return;
         }
       } else {
-        result = await AuthService.signIn(email.trim().toLowerCase(), password);
+        if (loginMethod === 'email') {
+          result = await AuthService.signIn(email.trim().toLowerCase(), password);
+        } else {
+          const formattedPhone = formatPhoneNumber(phone.trim());
+          result = await AuthService.signInWithPhone(formattedPhone, password);
+        }
+        
         if (mounted.current && result.success) {
           // Check if user has completed onboarding
           const currentUser = await AuthService.getCurrentUser();
@@ -187,8 +246,8 @@ export default function LoginScreen() {
         // Handle specific error cases
         if (isSignupMode && result.error?.includes('already registered')) {
           errorMessage = 'Already Signed up - Please Sign-in';
-        } else if (!isSignupMode && (result.error?.includes('Invalid login credentials') || result.error?.includes('Email not confirmed') || result.error?.includes('User not found'))) {
-          errorMessage = "User Doesn't exist - Please Signup";
+        } else if (!isSignupMode && (result.error?.includes('Invalid login credentials') || result.error?.includes('Email not confirmed') || result.error?.includes('Phone not confirmed') || result.error?.includes('User not found'))) {
+          errorMessage = loginMethod === 'email' ? "User Doesn't exist - Please Signup" : "Phone number not registered - Please Signup";
         }
         
         Alert.alert(
@@ -200,6 +259,64 @@ export default function LoginScreen() {
       if (mounted.current) {
         Alert.alert('Connection Error', `Unable to ${isSignupMode ? 'create account' : 'sign in'}. Please check your internet connection and try again.`);
       }
+    } finally {
+      if (mounted.current) {
+        setIsLoading(false);
+      }
+    }
+  };
+
+  const handleOTPVerification = async () => {
+    if (!otpCode.trim()) {
+      Alert.alert('Missing Information', 'Please enter the verification code');
+      return;
+    }
+
+    if (otpCode.trim().length !== 6) {
+      Alert.alert('Invalid Code', 'Please enter the 6-digit verification code');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const result = await AuthService.verifyOTP(verificationPhone, otpCode.trim());
+      
+      if (result.success && mounted.current) {
+        // Check if user has completed onboarding
+        const currentUser = await AuthService.getCurrentUser();
+        if (currentUser && currentUser.onboardingCompleted) {
+          if (mounted.current) {
+            router.replace('/(tabs)');
+          }
+        } else if (currentUser && !currentUser.onboardingCompleted) {
+          if (mounted.current) {
+            router.replace('/onboarding');
+          }
+        }
+      } else {
+        Alert.alert('Verification Failed', result.error || 'Invalid verification code. Please try again.');
+      }
+    } catch (error) {
+      Alert.alert('Connection Error', 'Unable to verify code. Please check your internet connection and try again.');
+    } finally {
+      if (mounted.current) {
+        setIsLoading(false);
+      }
+    }
+  };
+
+  const handleResendOTP = async () => {
+    setIsLoading(true);
+    try {
+      const result = await AuthService.resendOTP(verificationPhone);
+      
+      if (result.success) {
+        Alert.alert('Code Sent', 'A new verification code has been sent to your phone.');
+      } else {
+        Alert.alert('Resend Failed', result.error || 'Failed to resend verification code. Please try again.');
+      }
+    } catch (error) {
+      Alert.alert('Connection Error', 'Unable to resend code. Please check your internet connection and try again.');
     } finally {
       if (mounted.current) {
         setIsLoading(false);
@@ -240,8 +357,11 @@ export default function LoginScreen() {
     setIsSignupMode(!isSignupMode);
     setPassword('');
     setConfirmPassword('');
+    setPhone('');
+    setOtpCode('');
     setShowPassword(false);
     setShowConfirmPassword(false);
+    setShowOTPVerification(false);
   };
 
   const getPasswordStrength = (password: string): { strength: number; color: string; text: string } => {
@@ -270,6 +390,94 @@ export default function LoginScreen() {
   }
 
   const passwordStrength = getPasswordStrength(password);
+
+  if (showOTPVerification) {
+    return (
+      <LinearGradient colors={['#667eea', '#764ba2', '#f093fb']} style={styles.gradient}>
+        <Animated.View 
+          style={[
+            styles.content,
+            {
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            },
+          ]}
+        >
+          <View style={styles.confirmationContainer}>
+            <View style={styles.confirmationIconContainer}>
+              <Phone size={48} color="#FFFFFF" />
+              <View style={styles.checkmarkContainer}>
+                <Text style={styles.checkmark}>📱</Text>
+              </View>
+            </View>
+            
+            <Text style={styles.confirmationTitle}>Verify Your Phone</Text>
+            <Text style={styles.confirmationSubtitle}>
+              Enter the 6-digit verification code sent to:
+            </Text>
+            <Text style={styles.confirmationEmail}>{verificationPhone}</Text>
+            
+            <View style={[styles.inputContainer, otpFocused && styles.inputContainerFocused]}>
+              <Phone size={20} color={otpFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="Enter 6-digit code"
+                placeholderTextColor="#9CA3AF"
+                value={otpCode}
+                onChangeText={setOtpCode}
+                keyboardType="number-pad"
+                maxLength={6}
+                editable={!isLoading}
+                onFocus={() => setOtpFocused(true)}
+                onBlur={() => setOtpFocused(false)}
+              />
+            </View>
+            
+            <TouchableOpacity
+              style={[styles.authButton, isLoading && styles.authButtonDisabled]}
+              onPress={handleOTPVerification}
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <View style={styles.loadingButtonContent}>
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <Text style={styles.authButtonText}>Verifying...</Text>
+                </View>
+              ) : (
+                <View style={styles.buttonContent}>
+                  <Phone size={20} color="#FFFFFF" />
+                  <Text style={styles.authButtonText}>Verify Code</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+            
+            <TouchableOpacity
+              style={styles.resendButton}
+              onPress={handleResendOTP}
+              disabled={isLoading}
+            >
+              <Text style={styles.resendButtonText}>Resend Code</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity
+              style={styles.backToLoginButton}
+              onPress={() => {
+                setShowOTPVerification(false);
+                setIsSignupMode(false);
+                setPhone('');
+                setOtpCode('');
+                setPassword('');
+                setConfirmPassword('');
+              }}
+            >
+              <LogIn size={20} color="#FFFFFF" />
+              <Text style={styles.backToLoginText}>Back to Sign In</Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
+      </LinearGradient>
+    );
+  }
 
   if (showEmailConfirmation) {
     return (
@@ -542,6 +750,30 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </View>
 
+            <View style={styles.loginMethodToggle}>
+              <TouchableOpacity
+                style={[styles.methodButton, loginMethod === 'email' && styles.methodButtonActive]}
+                onPress={() => setLoginMethod('email')}
+                disabled={isLoading}
+              >
+                <Mail size={14} color={loginMethod === 'email' ? '#FFFFFF' : '#8B5CF6'} />
+                <Text style={[styles.methodButtonText, loginMethod === 'email' && styles.methodButtonTextActive]}>
+                  Email
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.methodButton, loginMethod === 'phone' && styles.methodButtonActive]}
+                onPress={() => setLoginMethod('phone')}
+                disabled={isLoading}
+              >
+                <Phone size={14} color={loginMethod === 'phone' ? '#FFFFFF' : '#8B5CF6'} />
+                <Text style={[styles.methodButtonText, loginMethod === 'phone' && styles.methodButtonTextActive]}>
+                  Phone
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {loginMethod === 'email' ? (
             <View style={[styles.inputContainer, emailFocused && styles.inputContainerFocused]}>
               <Mail size={20} color={emailFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
               <TextInput
@@ -558,6 +790,24 @@ export default function LoginScreen() {
                 onBlur={() => setEmailFocused(false)}
               />
             </View>
+            ) : (
+              <View style={[styles.inputContainer, phoneFocused && styles.inputContainerFocused]}>
+                <Phone size={20} color={phoneFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter phone number (+1234567890)"
+                  placeholderTextColor="#9CA3AF"
+                  value={phone}
+                  onChangeText={(text) => setPhone(formatPhoneNumber(text))}
+                  keyboardType="phone-pad"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!isLoading}
+                  onFocus={() => setPhoneFocused(true)}
+                  onBlur={() => setPhoneFocused(false)}
+                />
+              </View>
+            )}
 
             <View style={[styles.inputContainer, passwordFocused && styles.inputContainerFocused]}>
               <Lock size={20} color={passwordFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
@@ -695,6 +945,14 @@ export default function LoginScreen() {
               )}
             </TouchableOpacity>
 
+            {loginMethod === 'phone' && (
+              <View style={styles.phoneHintContainer}>
+                <Text style={styles.phoneHint}>
+                  📱 Include country code (e.g., +1 for US, +44 for UK)
+                </Text>
+              </View>
+            )}
+
             <View style={styles.switchModeContainer}>
               <Text style={styles.switchModeText}>
                 {isSignupMode ? 'Already have an account?' : "Don't have an account?"}
@@ -706,7 +964,7 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </View>
 
-            {!isSignupMode && (
+            {!isSignupMode && loginMethod === 'email' && (
               <View style={styles.forgotPasswordContainer}>
                 <TouchableOpacity 
                   onPress={() => setShowPasswordReset(true)} 
@@ -1008,6 +1266,59 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     textDecorationLine: 'underline',
+  },
+  loginMethodToggle: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 20,
+    gap: 4,
+  },
+  methodButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 8,
+    gap: 6,
+  },
+  methodButtonActive: {
+    backgroundColor: '#8B5CF6',
+  },
+  methodButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: 'rgba(255, 255, 255, 0.8)',
+  },
+  methodButtonTextActive: {
+    color: '#FFFFFF',
+  },
+  phoneHintContainer: {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  phoneHint: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.8)',
+    textAlign: 'center',
+    fontWeight: '500',
+  },
+  resendButton: {
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  resendButtonText: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+    textAlign: 'center',
   },
   featuresContainer: {
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
