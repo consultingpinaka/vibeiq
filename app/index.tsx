@@ -373,7 +373,7 @@ export default function IndexScreen() {
             <View style={styles.authMethodToggle}>
               <TouchableOpacity
                 style={[styles.methodButton, !usePhone && styles.methodButtonActive]}
-                onPress={() => setUsePhone(false)}
+                onPress={handleSwitchAuthMethod}
               >
                 <Mail size={16} color={!usePhone ? '#FFFFFF' : '#8B5CF6'} />
                 <Text style={[styles.methodButtonText, !usePhone && styles.methodButtonTextActive]}>
@@ -382,7 +382,7 @@ export default function IndexScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.methodButton, usePhone && styles.methodButtonActive]}
-                onPress={() => setUsePhone(true)}
+                onPress={handleSwitchAuthMethod}
               >
                 <Phone size={16} color={usePhone ? '#FFFFFF' : '#8B5CF6'} />
                 <Text style={[styles.methodButtonText, usePhone && styles.methodButtonTextActive]}>
@@ -392,7 +392,43 @@ export default function IndexScreen() {
             </View>
 
             <View style={styles.form}>
-              {usePhone ? (
+              {showOtpInput ? (
+                <>
+                  <View style={styles.otpHeader}>
+                    <Text style={styles.otpTitle}>Enter Verification Code</Text>
+                    <Text style={styles.otpSubtitle}>
+                      We sent a 6-digit code to {pendingPhone}
+                    </Text>
+                  </View>
+
+                  <View style={[styles.inputContainer, otpFocused && styles.inputContainerFocused]}>
+                    <Lock size={20} color={otpFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Enter 6-digit code"
+                      placeholderTextColor="#9CA3AF"
+                      value={otpCode}
+                      onChangeText={setOtpCode}
+                      keyboardType="numeric"
+                      maxLength={6}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      editable={!isLoading}
+                      onFocus={() => setOtpFocused(true)}
+                      onBlur={() => setOtpFocused(false)}
+                    />
+                  </View>
+
+                  <View style={styles.otpActions}>
+                    <TouchableOpacity style={styles.resendButton} onPress={handleResendOTP}>
+                      <Text style={styles.resendButtonText}>Resend Code</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.backButton} onPress={handleBackToPhone}>
+                      <Text style={styles.backButtonText}>Change Number</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              ) : usePhone ? (
                 <View style={[styles.inputContainer, phoneFocused && styles.inputContainerFocused]}>
                   <Phone size={20} color={phoneFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
                   <TextInput
@@ -428,34 +464,36 @@ export default function IndexScreen() {
                 </View>
               )}
 
-              <View style={[styles.inputContainer, passwordFocused && styles.inputContainerFocused]}>
-                <Lock size={20} color={passwordFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Password"
-                  placeholderTextColor="#9CA3AF"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!isLoading}
-                  onFocus={() => setPasswordFocused(true)}
-                  onBlur={() => setPasswordFocused(false)}
-                />
-                <TouchableOpacity
-                  style={styles.eyeIcon}
-                  onPress={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <EyeOff size={20} color="#9CA3AF" />
-                  ) : (
-                    <Eye size={20} color="#9CA3AF" />
-                  )}
-                </TouchableOpacity>
-              </View>
+              {!usePhone && (
+                <View style={[styles.inputContainer, passwordFocused && styles.inputContainerFocused]}>
+                  <Lock size={20} color={passwordFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Password"
+                    placeholderTextColor="#9CA3AF"
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    editable={!isLoading}
+                    onFocus={() => setPasswordFocused(true)}
+                    onBlur={() => setPasswordFocused(false)}
+                  />
+                  <TouchableOpacity
+                    style={styles.eyeIcon}
+                    onPress={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={20} color="#9CA3AF" />
+                    ) : (
+                      <Eye size={20} color="#9CA3AF" />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              )}
 
-              {isSignUp && (
+              {isSignUp && !usePhone && (
                 <View style={[styles.inputContainer, confirmPasswordFocused && styles.inputContainerFocused]}>
                   <Lock size={20} color={confirmPasswordFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
                   <TextInput
@@ -493,32 +531,34 @@ export default function IndexScreen() {
                   <View style={styles.loadingButtonContent}>
                     <ActivityIndicator size="small" color="#FFFFFF" />
                     <Text style={styles.authButtonText}>
-                      {isSignUp ? 'Creating Account...' : 'Signing In...'}
+                      {showOtpInput ? 'Verifying...' : isSignUp ? 'Sending Code...' : 'Sending Code...'}
                     </Text>
                   </View>
                 ) : (
                   <Text style={styles.authButtonText}>
-                    {isSignUp ? 'Create Account' : 'Sign In'}
+                    {showOtpInput ? 'Verify Code' : usePhone ? 'Send Verification Code' : isSignUp ? 'Create Account' : 'Sign In'}
                   </Text>
                 )}
               </TouchableOpacity>
 
-              {!isSignUp && !usePhone && (
+              {!isSignUp && !usePhone && !showOtpInput && (
                 <TouchableOpacity style={styles.forgotPassword} onPress={handleForgotPassword}>
                   <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
                 </TouchableOpacity>
               )}
 
-              <View style={styles.switchContainer}>
-                <Text style={styles.switchText}>
-                  {isSignUp ? 'Already have an account?' : "Don't have an account?"}
-                </Text>
-                <TouchableOpacity onPress={() => setIsSignUp(!isSignUp)}>
-                  <Text style={styles.switchLink}>
-                    {isSignUp ? 'Sign In' : 'Sign Up'}
+              {!showOtpInput && (
+                <View style={styles.switchContainer}>
+                  <Text style={styles.switchText}>
+                    {isSignUp ? 'Already have an account?' : "Don't have an account?"}
                   </Text>
-                </TouchableOpacity>
-              </View>
+                  <TouchableOpacity onPress={handleSwitchMode}>
+                    <Text style={styles.switchLink}>
+                      {isSignUp ? 'Sign In' : 'Sign Up'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           </Animated.View>
         </LinearGradient>
@@ -694,6 +734,47 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
+  otpHeader: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  otpTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: 'rgba(255, 255, 255, 0.95)',
+    marginBottom: 8,
+  },
+  otpSubtitle: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.8)',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  otpActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 24,
+  },
+  resendButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  resendButtonText: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 14,
+    fontWeight: '500',
+    textDecorationLine: 'underline',
+  },
+  backButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  backButtonText: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 14,
+    fontWeight: '500',
     textDecorationLine: 'underline',
   },
   loadingContainer: {
