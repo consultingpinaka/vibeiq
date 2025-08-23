@@ -25,12 +25,16 @@ export default function IndexScreen() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [showOtpInput, setShowOtpInput] = useState(false);
+  const [pendingPhone, setPendingPhone] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [emailFocused, setEmailFocused] = useState(false);
   const [phoneFocused, setPhoneFocused] = useState(false);
+  const [otpFocused, setOtpFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [confirmPasswordFocused, setConfirmPasswordFocused] = useState(false);
   const [usePhone, setUsePhone] = useState(false);
@@ -118,6 +122,42 @@ export default function IndexScreen() {
 
   const handleAuth = async () => {
     if (usePhone) {
+      if (showOtpInput) {
+        // Verify OTP
+        if (!otpCode.trim()) {
+          Alert.alert('Missing Information', 'Please enter the verification code');
+          return;
+        }
+
+        if (otpCode.length !== 6) {
+          Alert.alert('Invalid Code', 'Please enter the 6-digit verification code');
+          return;
+        }
+
+        setIsLoading(true);
+        try {
+          const result = await AuthService.verifyOTP(pendingPhone, otpCode);
+          
+          if (result.success) {
+            // Check if user has completed onboarding
+            const user = await AuthService.getCurrentUser();
+            if (user?.onboardingCompleted) {
+              router.replace('/(tabs)');
+            } else {
+              router.replace('/onboarding');
+            }
+          } else {
+            Alert.alert('Verification Failed', result.error || 'Invalid verification code');
+          }
+        } catch (error) {
+          Alert.alert('Connection Error', 'Unable to verify code. Please check your internet connection and try again.');
+        } finally {
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      // Send OTP
       if (!phone.trim()) {
         Alert.alert('Missing Information', 'Please enter your phone number');
         return;
@@ -127,7 +167,31 @@ export default function IndexScreen() {
         Alert.alert('Invalid Phone', 'Please enter a valid phone number with country code (e.g., +1234567890)');
         return;
       }
+
+      setIsLoading(true);
+      try {
+        let result;
+        
+        if (isSignUp) {
+          result = await AuthService.signUpWithPhone(phone, '');
+        } else {
+          result = await AuthService.signInWithPhone(phone, '');
+        }
+        
+        if (result.success) {
+          setPendingPhone(phone);
+          setShowOtpInput(true);
+          Alert.alert('Verification Code Sent', result.message || 'Please check your phone for the verification code');
+        } else {
+          Alert.alert(isSignUp ? 'Signup Failed' : 'Signin Failed', result.error || 'Failed to send verification code');
+        }
+      } catch (error) {
+        Alert.alert('Connection Error', 'Unable to connect. Please check your internet connection and try again.');
+      } finally {
+        setIsLoading(false);
+      }
     } else {
+      // Email authentication
       if (!email.trim()) {
         Alert.alert('Missing Information', 'Please enter your email address');
         return;
@@ -137,53 +201,36 @@ export default function IndexScreen() {
         Alert.alert('Invalid Email', 'Please enter a valid email address');
         return;
       }
-    }
 
-    if (!password.trim()) {
-      Alert.alert('Missing Information', 'Please enter your password');
-      return;
-    }
-
-    if (isSignUp) {
-      const passwordError = validatePassword(password);
-      if (passwordError) {
-        Alert.alert('Invalid Password', passwordError);
+      if (!password.trim()) {
+        Alert.alert('Missing Information', 'Please enter your password');
         return;
       }
 
-      if (password !== confirmPassword) {
-        Alert.alert('Password Mismatch', 'Passwords do not match');
-        return;
-      }
-    }
-
-    setIsLoading(true);
-    try {
-      let result;
-      
       if (isSignUp) {
-        if (usePhone) {
-          result = await AuthService.signUpWithPhone(phone, password);
-        } else {
-          result = await AuthService.signUp(email, password);
+        const passwordError = validatePassword(password);
+        if (passwordError) {
+          Alert.alert('Invalid Password', passwordError);
+          return;
         }
+
+        if (password !== confirmPassword) {
+          Alert.alert('Password Mismatch', 'Passwords do not match');
+          return;
+        }
+      }
+
+      setIsLoading(true);
+      try {
+        let result;
         
-        if (result.success) {
-          if (usePhone) {
-            Alert.alert('Verification Required', result.message || 'Please check your phone for the verification code');
-          } else {
-            Alert.alert('Check Your Email', 'Please check your email for a verification link to complete your signup');
-          }
-        } else {
-          Alert.alert('Signup Failed', result.error || 'Failed to create account');
-        }
-      } else {
-        if (usePhone) {
-          result = await AuthService.signInWithPhone(phone, password);
+        if (isSignUp) {
+          result = await AuthService.signUp(email, password);
+          
           if (result.success) {
-            Alert.alert('Verification Required', 'Please check your phone for the verification code');
+            Alert.alert('Check Your Email', 'Please check your email for a verification link to complete your signup');
           } else {
-            Alert.alert('Signin Failed', result.error || 'Failed to sign in');
+            Alert.alert('Signup Failed', result.error || 'Failed to create account');
           }
         } else {
           result = await AuthService.signIn(email, password);
@@ -199,13 +246,64 @@ export default function IndexScreen() {
             Alert.alert('Signin Failed', result.error || 'Failed to sign in');
           }
         }
+      } catch (error) {
+        Alert.alert('Connection Error', 'Unable to connect. Please check your internet connection and try again.');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+  };
+
+  const handleResendOTP = async () => {
+    if (!pendingPhone) {
+      Alert.alert('Error', 'No phone number found. Please start over.');
+        return;
+      }
+
+    setIsLoading(true);
+    try {
+      const result = await AuthService.resendOTP(pendingPhone);
+      if (result.success) {
+        Alert.alert('Code Resent', 'A new verification code has been sent to your phone');
+      } else {
+        Alert.alert('Resend Failed', result.error || 'Failed to resend verification code');
       }
     } catch (error) {
-      Alert.alert('Connection Error', 'Unable to connect. Please check your internet connection and try again.');
+      Alert.alert('Error', 'Failed to resend code. Please try again.');
     } finally {
       setIsLoading(false);
     }
   };
+
+  const handleBackToPhone = () => {
+    setShowOtpInput(false);
+    setPendingPhone('');
+    setOtpCode('');
+  };
+
+  const handleSwitchAuthMethod = () => {
+    setUsePhone(!usePhone);
+    setShowOtpInput(false);
+    setPendingPhone('');
+    setOtpCode('');
+    setEmail('');
+    setPhone('');
+    setPassword('');
+    setConfirmPassword('');
+  };
+
+  const handleSwitchMode = () => {
+    setIsSignUp(!isSignUp);
+    setShowOtpInput(false);
+    setPendingPhone('');
+    setOtpCode('');
+    setPassword('');
+    setConfirmPassword('');
+  };
+        return;
+      }
+    }
+
 
   const handleForgotPassword = async () => {
     if (usePhone) {
@@ -279,7 +377,7 @@ export default function IndexScreen() {
             <View style={styles.authMethodToggle}>
               <TouchableOpacity
                 style={[styles.methodButton, !usePhone && styles.methodButtonActive]}
-                onPress={() => setUsePhone(false)}
+                onPress={handleSwitchAuthMethod}
               >
                 <Mail size={16} color={!usePhone ? '#FFFFFF' : '#8B5CF6'} />
                 <Text style={[styles.methodButtonText, !usePhone && styles.methodButtonTextActive]}>
@@ -288,7 +386,7 @@ export default function IndexScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.methodButton, usePhone && styles.methodButtonActive]}
-                onPress={() => setUsePhone(true)}
+                onPress={handleSwitchAuthMethod}
               >
                 <Phone size={16} color={usePhone ? '#FFFFFF' : '#8B5CF6'} />
                 <Text style={[styles.methodButtonText, usePhone && styles.methodButtonTextActive]}>
@@ -298,7 +396,43 @@ export default function IndexScreen() {
             </View>
 
             <View style={styles.form}>
-              {usePhone ? (
+              {showOtpInput ? (
+                <>
+                  <View style={styles.otpHeader}>
+                    <Text style={styles.otpTitle}>Enter Verification Code</Text>
+                    <Text style={styles.otpSubtitle}>
+                      We sent a 6-digit code to {pendingPhone}
+                    </Text>
+                  </View>
+
+                  <View style={[styles.inputContainer, otpFocused && styles.inputContainerFocused]}>
+                    <Lock size={20} color={otpFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Enter 6-digit code"
+                      placeholderTextColor="#9CA3AF"
+                      value={otpCode}
+                      onChangeText={setOtpCode}
+                      keyboardType="numeric"
+                      maxLength={6}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      editable={!isLoading}
+                      onFocus={() => setOtpFocused(true)}
+                      onBlur={() => setOtpFocused(false)}
+                    />
+                  </View>
+
+                  <View style={styles.otpActions}>
+                    <TouchableOpacity style={styles.resendButton} onPress={handleResendOTP}>
+                      <Text style={styles.resendButtonText}>Resend Code</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.backButton} onPress={handleBackToPhone}>
+                      <Text style={styles.backButtonText}>Change Number</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              ) : usePhone ? (
                 <View style={[styles.inputContainer, phoneFocused && styles.inputContainerFocused]}>
                   <Phone size={20} color={phoneFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
                   <TextInput
@@ -334,34 +468,36 @@ export default function IndexScreen() {
                 </View>
               )}
 
-              <View style={[styles.inputContainer, passwordFocused && styles.inputContainerFocused]}>
-                <Lock size={20} color={passwordFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Password"
-                  placeholderTextColor="#9CA3AF"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!isLoading}
-                  onFocus={() => setPasswordFocused(true)}
-                  onBlur={() => setPasswordFocused(false)}
-                />
-                <TouchableOpacity
-                  style={styles.eyeIcon}
-                  onPress={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <EyeOff size={20} color="#9CA3AF" />
-                  ) : (
-                    <Eye size={20} color="#9CA3AF" />
-                  )}
-                </TouchableOpacity>
-              </View>
+              {!usePhone && (
+                <View style={[styles.inputContainer, passwordFocused && styles.inputContainerFocused]}>
+                  <Lock size={20} color={passwordFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Password"
+                    placeholderTextColor="#9CA3AF"
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    editable={!isLoading}
+                    onFocus={() => setPasswordFocused(true)}
+                    onBlur={() => setPasswordFocused(false)}
+                  />
+                  <TouchableOpacity
+                    style={styles.eyeIcon}
+                    onPress={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={20} color="#9CA3AF" />
+                    ) : (
+                      <Eye size={20} color="#9CA3AF" />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              )}
 
-              {isSignUp && (
+              {isSignUp && !usePhone && (
                 <View style={[styles.inputContainer, confirmPasswordFocused && styles.inputContainerFocused]}>
                   <Lock size={20} color={confirmPasswordFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
                   <TextInput
@@ -399,32 +535,34 @@ export default function IndexScreen() {
                   <View style={styles.loadingButtonContent}>
                     <ActivityIndicator size="small" color="#FFFFFF" />
                     <Text style={styles.authButtonText}>
-                      {isSignUp ? 'Creating Account...' : 'Signing In...'}
+                      {showOtpInput ? 'Verifying...' : isSignUp ? 'Sending Code...' : 'Sending Code...'}
                     </Text>
                   </View>
                 ) : (
                   <Text style={styles.authButtonText}>
-                    {isSignUp ? 'Create Account' : 'Sign In'}
+                    {showOtpInput ? 'Verify Code' : usePhone ? 'Send Verification Code' : isSignUp ? 'Create Account' : 'Sign In'}
                   </Text>
                 )}
               </TouchableOpacity>
 
-              {!isSignUp && !usePhone && (
+              {!isSignUp && !usePhone && !showOtpInput && (
                 <TouchableOpacity style={styles.forgotPassword} onPress={handleForgotPassword}>
                   <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
                 </TouchableOpacity>
               )}
 
-              <View style={styles.switchContainer}>
-                <Text style={styles.switchText}>
-                  {isSignUp ? 'Already have an account?' : "Don't have an account?"}
-                </Text>
-                <TouchableOpacity onPress={() => setIsSignUp(!isSignUp)}>
-                  <Text style={styles.switchLink}>
-                    {isSignUp ? 'Sign In' : 'Sign Up'}
+              {!showOtpInput && (
+                <View style={styles.switchContainer}>
+                  <Text style={styles.switchText}>
+                    {isSignUp ? 'Already have an account?' : "Don't have an account?"}
                   </Text>
-                </TouchableOpacity>
-              </View>
+                  <TouchableOpacity onPress={handleSwitchMode}>
+                    <Text style={styles.switchLink}>
+                      {isSignUp ? 'Sign In' : 'Sign Up'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           </Animated.View>
         </LinearGradient>
@@ -600,6 +738,47 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
+  otpHeader: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  otpTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: 'rgba(255, 255, 255, 0.95)',
+    marginBottom: 8,
+  },
+  otpSubtitle: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.8)',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  otpActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 24,
+  },
+  resendButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  resendButtonText: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 14,
+    fontWeight: '500',
+    textDecorationLine: 'underline',
+  },
+  backButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  backButtonText: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 14,
+    fontWeight: '500',
     textDecorationLine: 'underline',
   },
   loadingContainer: {
