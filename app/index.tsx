@@ -976,7 +976,8 @@ export default function LoginScreen() {
             {loginMethod === 'phone' && isSignupMode && (
               <View style={styles.phoneHintContainer}>
                 <Text style={styles.phoneHint}>
-                  📱 Include country code (e.g., +1 for US, +44 for UK). We'll send a verification code.
+                  📱 Include country code (e.g., +1 for US, +44 for UK). We'll send a verification code.{'\n'}
+                  Note: SMS service must be configured in Supabase dashboard
                 </Text>
               </View>
             )}
