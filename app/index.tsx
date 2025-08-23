@@ -365,6 +365,7 @@ export default function IndexScreen() {
                 <Heart size={48} color="#FFFFFF" fill="#FFFFFF" />
               </View>
               <Text style={styles.title}>VibeIQ</Text>
+              <Text style={styles.tagline}>Daily vibe check, powered by AI</Text>
               <Text style={styles.subtitle}>
                 {isSignUp ? 'Create your account to get started' : 'Welcome back! Sign in to continue'}
               </Text>
@@ -610,6 +611,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 12,
     letterSpacing: 1,
+  },
+  tagline: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.9)',
+    textAlign: 'center',
+    marginBottom: 8,
+    fontWeight: '500',
+    letterSpacing: 0.5,
   },
   subtitle: {
     fontSize: 16,
