@@ -288,24 +288,10 @@ export default function LoginScreen() {
         } else if (currentUser && !currentUser.onboardingCompleted) {
           if (mounted.current) {
             router.replace('/onboarding');
-          }
-        }
-      } else {
-        Alert.alert('Verification Failed', result.error || 'Invalid verification code. Please try again.');
-      }
-    } catch (error) {
-      Alert.alert('Connection Error', 'Unable to verify code. Please check your internet connection and try again.');
-    } finally {
-      if (mounted.current) {
-        setIsLoading(false);
-      }
-    }
-  };
-
   const handleResendOTP = async () => {
     setIsLoading(true);
     try {
-      const result = await AuthService.resendOTP(verificationPhone);
+      const result = await AuthService.signInWithPhone(phoneNumber, '');
       
       if (result.success) {
         Alert.alert('Code Sent', 'A new verification code has been sent to your phone.');
@@ -808,31 +794,10 @@ export default function LoginScreen() {
 
             {/* Only show password fields for email authentication */}
             {loginMethod === 'email' && (
-              <View style={[styles.inputContainer, passwordFocused && styles.inputContainerFocused]}>
-                <Lock size={20} color={passwordFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder={isSignupMode ? "Create a secure password" : "Enter your password"}
-                  placeholderTextColor="#9CA3AF"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!isLoading}
-                  onFocus={() => setPasswordFocused(true)}
-                  onBlur={() => setPasswordFocused(false)}
-                />
-                <TouchableOpacity
-                  style={styles.eyeIcon}
-                  onPress={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <EyeOff size={20} color="#9CA3AF" />
-                  ) : (
-                    <Eye size={20} color="#9CA3AF" />
-                  )}
-                </TouchableOpacity>
+              <View style={styles.phoneAuthInfo}>
+                <Text style={styles.phoneAuthText}>
+                  📱 We'll send you a verification code via SMS
+                </Text>
               </View>
             )}
 

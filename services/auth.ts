@@ -4,11 +4,14 @@ import { User } from '@/types/user';
 export class AuthService {
   static async signUpWithPhone(phone: string, password: string): Promise<{ success: boolean; error?: string; message?: string }> {
     try {
-      // First, sign up with phone using OTP (passwordless)
+      // Sign up with phone using OTP - no password needed for phone auth
       const { data: otpData, error: otpError } = await supabase.auth.signInWithOtp({
         phone,
         options: {
           shouldCreateUser: true,
+          data: {
+            phone: phone,
+          },
         },
       });
 
@@ -17,9 +20,10 @@ export class AuthService {
         return { success: false, error: otpError.message };
       }
 
+      console.log('OTP sent successfully to:', phone);
       return { 
         success: true, 
-        message: 'Please check your phone for the verification code.' 
+        message: 'Verification code sent! Please check your SMS messages.' 
       };
     } catch (error) {
       console.error('Phone signup error:', error);
@@ -76,7 +80,7 @@ export class AuthService {
 
   static async signInWithPhone(phone: string, password: string): Promise<{ success: boolean; error?: string }> {
     try {
-      // For phone sign-in, use OTP method instead of password
+      // For phone sign-in, use OTP method - no password needed
       const { data, error } = await supabase.auth.signInWithOtp({
         phone,
         options: {
@@ -88,9 +92,10 @@ export class AuthService {
         return { success: false, error: error.message };
       }
 
+      console.log('OTP sent successfully for sign-in to:', phone);
       return { 
         success: true,
-        message: 'Please check your phone for the verification code.'
+        message: 'Verification code sent! Please check your SMS messages.'
       };
     } catch (error) {
       console.error('Phone signin error:', error);
@@ -124,6 +129,8 @@ export class AuthService {
 
   static async verifyOTP(phone: string, token: string): Promise<{ success: boolean; error?: string }> {
     try {
+      console.log('Verifying OTP for phone:', phone, 'with token:', token);
+      
       const { data, error } = await supabase.auth.verifyOtp({
         phone,
         token,
@@ -132,6 +139,56 @@ export class AuthService {
 
       if (error) {
         return { success: false, error: error.message };
+      }
+
+      console.log('OTP verification successful');
+      
+      // After successful OTP verification, create or update user profile
+      if (data.user) {
+        try {
+          // Check if user profile exists
+          const { data: existingProfile, error: profileError } = await supabase
+            .from('users')
+            .select('id')
+            .eq('id', data.user.id)
+            .maybeSingle();
+
+          if (profileError && profileError.code !== 'PGRST116') {
+            console.error('Error checking existing profile:', profileError);
+          }
+
+          if (!existingProfile) {
+            // Create new user profile
+            const { error: insertError } = await supabase
+              .from('users')
+              .insert([{
+                id: data.user.id,
+                email: data.user.email || `${phone}@phone.local`,
+                contact_number: phone,
+              }]);
+
+            if (insertError) {
+              console.error('Error creating user profile:', insertError);
+              // Don't fail the authentication, just log the error
+            } else {
+              console.log('User profile created successfully');
+            }
+          } else {
+            // Update existing profile with phone number if not set
+            const { error: updateError } = await supabase
+              .from('users')
+              .update({ contact_number: phone })
+              .eq('id', data.user.id)
+              .is('contact_number', null);
+
+            if (updateError) {
+              console.error('Error updating user profile with phone:', updateError);
+            }
+          }
+        } catch (profileError) {
+          console.error('Profile management error:', profileError);
+          // Don't fail authentication for profile errors
+        }
       }
 
       return { success: true };
