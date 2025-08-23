@@ -48,22 +48,49 @@ export default function AnalyzeScreen() {
   };
 
   const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    try {
+      // Request both media library and camera permissions
+      const [mediaLibraryPermission, cameraPermission] = await Promise.all([
+        ImagePicker.requestMediaLibraryPermissionsAsync(),
+        ImagePicker.requestCameraPermissionsAsync()
+      ]);
     
-    if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Please allow access to your photo library to upload screenshots.');
-      return;
-    }
+      if (mediaLibraryPermission.status !== 'granted') {
+        Alert.alert(
+          'Permission Required', 
+          'VibeIQ needs access to your photo library to upload screenshots. Please enable photo library access in your device settings.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Open Settings', onPress: () => ImagePicker.requestMediaLibraryPermissionsAsync() }
+          ]
+        );
+        return;
+      }
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [4, 3],
-      quality: 0.8,
-    });
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [9, 16],
+        quality: 0.8,
+        allowsMultipleSelection: false,
+        exif: false,
+        base64: false,
+      });
 
-    if (!result.canceled && result.assets[0]) {
-      setScreenshots([...screenshots, result.assets[0].uri]);
+      if (!result.canceled && result.assets[0]) {
+        console.log('Screenshot selected:', result.assets[0].uri);
+        setScreenshots([...screenshots, result.assets[0].uri]);
+      }
+    } catch (error) {
+      console.error('Image picker error:', error);
+      Alert.alert(
+        'Upload Error', 
+        'Failed to select image. Please check your permissions and try again.',
+        [
+          { text: 'OK' },
+          { text: 'Check Permissions', onPress: () => ImagePicker.requestMediaLibraryPermissionsAsync() }
+        ]
+      );
     }
   };
 

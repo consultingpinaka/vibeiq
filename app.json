@@ -24,7 +24,9 @@
       "bundleIdentifier": "com.pinakaconsulting.vibeiq",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-         "NSCameraUsageDescription": "VibeIQ needs camera access to let you capture profile photos and analyze visual expressions."
+        "NSCameraUsageDescription": "VibeIQ needs camera access to let you capture profile photos and analyze visual expressions.",
+        "NSPhotoLibraryUsageDescription": "VibeIQ needs access to your photo library to upload conversation screenshots for relationship analysis.",
+        "NSPhotoLibraryAddUsageDescription": "VibeIQ needs permission to save photos to your photo library."
       }
     },
     "web": {

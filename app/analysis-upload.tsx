@@ -50,28 +50,50 @@ export default function AnalysisUploadScreen() {
     }
 
     try {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      // Request both media library and camera permissions for production
+      const [mediaLibraryPermission, cameraPermission] = await Promise.all([
+        ImagePicker.requestMediaLibraryPermissionsAsync(),
+        ImagePicker.requestCameraPermissionsAsync()
+      ]);
       
-      if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Please allow access to your photo library to upload screenshots.');
+      if (mediaLibraryPermission.status !== 'granted') {
+        Alert.alert(
+          'Permission Required', 
+          'VibeIQ needs access to your photo library to upload conversation screenshots. Please enable photo library access in your device settings.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Open Settings', onPress: () => ImagePicker.requestMediaLibraryPermissionsAsync() }
+          ]
+        );
         return;
       }
 
-      // Use single selection to avoid memory issues
+      // Enhanced image picker configuration for production
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: false,
-        quality: 0.6, // Reduced quality to prevent memory issues
-        allowsMultipleSelection: false, // Single selection to prevent crashes
+        allowsEditing: true,
+        aspect: [9, 16], // Common phone screenshot aspect ratio
+        quality: 0.8,
+        allowsMultipleSelection: false,
+        exif: false, // Remove EXIF data for privacy
+        base64: false, // Don't include base64 to save memory
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const newScreenshot = result.assets[0].uri;
+        console.log('Screenshot selected:', newScreenshot);
         setScreenshots(prev => [...prev, newScreenshot]);
       }
     } catch (error) {
       console.error('Image picker error:', error);
-      Alert.alert('Upload Error', 'Failed to select image. Please try again.');
+      Alert.alert(
+        'Upload Error', 
+        'Failed to select image. Please check your permissions and try again.',
+        [
+          { text: 'OK' },
+          { text: 'Check Permissions', onPress: () => ImagePicker.requestMediaLibraryPermissionsAsync() }
+        ]
+      );
     }
   };
 
@@ -809,8 +831,14 @@ export default function AnalysisUploadScreen() {
               <Text style={styles.sectionCount}>({screenshots.length}/10)</Text>
             </View>
             <Text style={styles.sectionDescription}>
-              Upload up to 10 screenshots of your conversations (one at a time)
+              Upload screenshots of your conversations for better analysis
             </Text>
+            
+            <View style={styles.permissionNote}>
+              <Text style={styles.permissionText}>
+                📱 Make sure to allow photo library access when prompted
+              </Text>
+            </View>
             
             <TouchableOpacity 
               style={[styles.uploadButton, screenshots.length >= 10 && styles.uploadButtonDisabled]} 
@@ -1238,5 +1266,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#0C4A6E',
     lineHeight: 18,
+  },
+  permissionNote: {
+    backgroundColor: '#FEF3C7',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#FCD34D',
+  },
+  permissionText: {
+    fontSize: 12,
+    color: '#92400E',
+    textAlign: 'center',
+    fontWeight: '500',
   },
 });
