@@ -378,6 +378,14 @@ export class AuthService {
         throw error;
       }
       console.log('Supabase signOut completed');
+      
+      // Force a session check to ensure logout is complete
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        console.error('Session still exists after logout');
+        throw new Error('Logout incomplete - session still active');
+      }
+      console.log('Logout verification complete - no active session');
     } catch (error) {
       console.error('Logout error:', error);
       throw error;

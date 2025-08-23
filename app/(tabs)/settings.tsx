@@ -42,9 +42,23 @@ export default function SettingsScreen() {
               console.log('User confirmed logout');
               await AuthService.logout();
               console.log('Logout successful, navigating to index');
-              // Force navigation to index page
-              router.dismissAll();
-              router.replace('/');
+              
+              // Clear navigation stack and force redirect to signin
+              if (router.canDismiss()) {
+                router.dismissAll();
+              }
+              
+              // Use multiple navigation methods to ensure redirect works
+              setTimeout(() => {
+                router.replace('/');
+              }, 100);
+              
+              // Backup navigation method
+              setTimeout(() => {
+                if (typeof window !== 'undefined') {
+                  window.location.href = '/';
+                }
+              }, 500);
             } catch (error) {
               console.error('Logout error:', error);
               Alert.alert('Error', 'Failed to sign out. Please try again.');
