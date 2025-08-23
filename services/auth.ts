@@ -15,7 +15,7 @@ export class AuthService {
       const { data: otpData, error: otpError } = await supabase.auth.signInWithOtp({
         phone,
         options: {
-          shouldCreateUser: true,
+          shouldCreateUser: false,
         },
       });
 
@@ -23,6 +23,9 @@ export class AuthService {
         console.error('OTP signup error:', otpError);
         
         // Handle specific error cases
+        if (otpError.message.includes('Signups not allowed for otp')) {
+          return { success: false, error: 'Phone signup is not enabled. Please use email signup or contact support.' };
+        }
         if (otpError.message.includes('SMS provider')) {
           return { success: false, error: 'SMS service is not configured. Please contact support or try email signup.' };
         }
@@ -34,6 +37,9 @@ export class AuthService {
         }
         if (otpError.message.includes('invalid phone')) {
           return { success: false, error: 'Invalid phone number format. Please include country code (e.g., +1234567890)' };
+        }
+        if (otpError.message.includes('User not found')) {
+          return { success: false, error: 'Phone number not registered. Please use email signup to create an account first.' };
         }
         
         return { success: false, error: otpError.message };

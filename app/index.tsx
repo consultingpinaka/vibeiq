@@ -173,7 +173,22 @@ export default function IndexScreen() {
         let result;
         
         if (isSignUp) {
-          result = await AuthService.signUpWithPhone(phone, '');
+          // For phone signup when OTP signups are disabled, direct to email
+          Alert.alert(
+            'Phone Signup Not Available', 
+            'Phone signup is currently disabled. Please use email signup to create your account.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              { 
+                text: 'Use Email', 
+                onPress: () => {
+                  setUsePhone(false);
+                  setIsSignUp(true);
+                }
+              }
+            ]
+          );
+          return;
         } else {
           result = await AuthService.signInWithPhone(phone, '');
         }
