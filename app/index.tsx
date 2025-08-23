@@ -77,21 +77,8 @@ export default function LoginScreen() {
 
   const checkAuthStatus = async () => {
     try {
-      const isAuthenticated = await AuthService.isAuthenticated();
-      if (mounted.current && isAuthenticated) {
-        // Check if user has completed onboarding
-        const currentUser = await AuthService.getCurrentUser();
-        if (currentUser && currentUser.onboardingCompleted) {
-          if (mounted.current) {
-            router.replace('/(tabs)');
-          }
-        } else if (currentUser && !currentUser.onboardingCompleted) {
-          if (mounted.current) {
-            router.replace('/onboarding');
-          }
-        }
-        // If currentUser is null (no profile), stay on login screen
-      }
+      // Force logout to show login page
+      await AuthService.logout();
     } catch (error) {
       console.error('Auth check error:', error);
       // Stay on login screen on any auth error
