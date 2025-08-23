@@ -4,14 +4,12 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Platform,
   ActivityIndicator,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { CircleCheck as CheckCircle, Chrome as Home, Receipt } from 'lucide-react-native';
-import { StripeService } from '@/services/stripe';
+import { Cirimport { CircleCheck as CheckCircle, Chromium as Home, Receipt } from 'lucide-react-native'tripeService } from '@/services/stripe';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { products } from '@/src/stripe-config';
 
@@ -39,7 +37,7 @@ export default function PaymentSuccessScreen() {
       console.log('Redirecting to analysis processing immediately...');
       
       // For web, try to close tab and redirect parent
-      if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined') {
         try {
           // If opened in popup, send message to parent and close
           if (window.opener && !window.opener.closed) {
