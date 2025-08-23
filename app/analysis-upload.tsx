@@ -49,23 +49,29 @@ export default function AnalysisUploadScreen() {
       return;
     }
 
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    
-    if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Please allow access to your photo library to upload screenshots.');
-      return;
-    }
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', 'Please allow access to your photo library to upload screenshots.');
+        return;
+      }
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsMultipleSelection: true,
-      selectionLimit: Math.min(5, 10 - screenshots.length),
-      quality: 0.8,
-    });
+      // Use single selection to avoid memory issues
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        quality: 0.6, // Reduced quality to prevent memory issues
+        allowsMultipleSelection: false, // Single selection to prevent crashes
+      });
 
-    if (!result.canceled && result.assets) {
-      const newScreenshots = result.assets.map(asset => asset.uri);
-      setScreenshots(prev => [...prev, ...newScreenshots]);
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const newScreenshot = result.assets[0].uri;
+        setScreenshots(prev => [...prev, newScreenshot]);
+      }
+    } catch (error) {
+      console.error('Image picker error:', error);
+      Alert.alert('Upload Error', 'Failed to select image. Please try again.');
     }
   };
 
@@ -803,7 +809,7 @@ export default function AnalysisUploadScreen() {
               <Text style={styles.sectionCount}>({screenshots.length}/10)</Text>
             </View>
             <Text style={styles.sectionDescription}>
-              Upload up to 10 screenshots of your conversations
+              Upload up to 10 screenshots of your conversations (one at a time)
             </Text>
             
             <TouchableOpacity 
@@ -813,7 +819,7 @@ export default function AnalysisUploadScreen() {
             >
               <Camera size={24} color={screenshots.length >= 10 ? "#9CA3AF" : "#8B5CF6"} />
               <Text style={[styles.uploadButtonText, screenshots.length >= 10 && styles.uploadButtonTextDisabled]}>
-                {screenshots.length >= 10 ? 'Maximum reached' : 'Upload Screenshots'}
+                {screenshots.length >= 10 ? 'Maximum reached' : 'Upload Screenshot'}
               </Text>
             </TouchableOpacity>
 
@@ -1046,6 +1052,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 8,
+    resizeMode: 'cover',
   },
   removeButton: {
     position: 'absolute',
