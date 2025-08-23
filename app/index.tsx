@@ -383,6 +383,30 @@ export default function LoginScreen() {
           <Heart size={48} color="#FFFFFF" fill="#FFFFFF" />
           <ActivityIndicator size="large" color="#FFFFFF" style={{ marginTop: 24 }} />
           <Text style={styles.loadingText}>Checking authentication...</Text>
+          
+          {loginMethod === 'phone' && (
+            <Text style={styles.smsNotice}>
+              Having SMS issues? Try{' '}
+              <Text 
+                style={styles.switchLink} 
+                onPress={() => setLoginMethod('email')}
+              >
+                email login
+              </Text>
+            </Text>
+          )}
+          
+          {loginMethod === 'phone' && (
+            <Text style={styles.smsNotice}>
+              Having SMS issues? Try{' '}
+              <Text 
+                style={styles.switchLink} 
+                onPress={() => setLoginMethod('email')}
+              >
+                email signup
+              </Text>
+            </Text>
+          )}
         </View>
       </LinearGradient>
     );
@@ -1621,5 +1645,11 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.8)',
     fontWeight: '500',
     textDecorationLine: 'underline',
+  },
+  smsNotice: {
+    fontSize: 12,
+    color: '#666',
+    textAlign: 'center',
+    marginTop: 8,
   },
 });

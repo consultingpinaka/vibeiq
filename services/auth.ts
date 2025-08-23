@@ -26,6 +26,9 @@ export class AuthService {
         if (otpError.message.includes('SMS provider')) {
           return { success: false, error: 'SMS service is not configured. Please contact support or try email signup.' };
         }
+        if (otpError.message.includes('sms_send_failed') || otpError.message.includes('The requested resource')) {
+          return { success: false, error: 'SMS service configuration error. Please use email signup or contact support.' };
+        }
         if (otpError.message.includes('rate limit')) {
           return { success: false, error: 'Too many SMS requests. Please wait a few minutes before trying again.' };
         }
@@ -117,6 +120,9 @@ export class AuthService {
         // Handle specific error cases
         if (error.message.includes('SMS provider')) {
           return { success: false, error: 'SMS service is not configured. Please contact support or try email signin.' };
+        }
+        if (error.message.includes('sms_send_failed') || error.message.includes('The requested resource')) {
+          return { success: false, error: 'SMS service configuration error. Please use email signin or contact support.' };
         }
         if (error.message.includes('rate limit')) {
           return { success: false, error: 'Too many SMS requests. Please wait a few minutes before trying again.' };
