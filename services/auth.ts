@@ -205,7 +205,7 @@ export class AuthService {
               .from('users')
               .insert([{
                 id: data.user.id,
-                email: data.user.email || `${phone}@phone.local`,
+                email: data.user.email || phone,
                 contact_number: phone,
               }]);
 
@@ -434,7 +434,8 @@ export class AuthService {
               .from('users')
               .insert([{ 
                 id: user.id,
-                email: user.email!,
+                email: user.email || user.phone || '',
+                contact_number: user.phone || null,
               }])
               .select()
               .single();

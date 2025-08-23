@@ -40,6 +40,7 @@ export default function SettingsProfileScreen() {
   
   const [formData, setFormData] = useState({
     name: '',
+    email: '',
     age: '',
     relationshipStatus: 'single' as UserType['relationshipStatus'],
     partnerName: '',
@@ -58,6 +59,7 @@ export default function SettingsProfileScreen() {
         setUser(currentUser);
         setFormData({
           name: currentUser.name || '',
+          email: currentUser.email || '',
           age: currentUser.age?.toString() || '',
           relationshipStatus: currentUser.relationshipStatus || 'single',
           partnerName: currentUser.partnerName || '',
@@ -79,7 +81,17 @@ export default function SettingsProfileScreen() {
 
   const handleSave = async () => {
     if (!formData.name.trim() || !formData.age.trim()) {
-      Alert.alert('Error', 'Please fill in your name and age');
+      Alert.alert('Error', 'Please fill in your name, email, and age');
+      return;
+    }
+
+    if (!formData.email.trim()) {
+      Alert.alert('Error', 'Please enter your email address');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      Alert.alert('Error', 'Please enter a valid email address');
       return;
     }
 
@@ -98,6 +110,7 @@ export default function SettingsProfileScreen() {
 
       const updatedUser: UserType = {
         ...user,
+        email: formData.email.trim(),
         name: formData.name.trim(),
         age: age,
         relationshipStatus: formData.relationshipStatus,
@@ -158,6 +171,20 @@ export default function SettingsProfileScreen() {
               value={formData.name}
               onChangeText={(text) => setFormData(prev => ({ ...prev, name: text }))}
               placeholder="Enter your name"
+              editable={isEditing}
+            />
+          </View>
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Email Address *</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.email}
+              onChangeText={(text) => setFormData(prev => ({ ...prev, email: text }))}
+              placeholder="Enter your email address"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
               editable={isEditing}
             />
           </View>
