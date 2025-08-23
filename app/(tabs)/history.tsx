@@ -44,13 +44,6 @@ export default function HistoryScreen() {
 
   const loadAnalysisHistory = async () => {
     try {
-      // Try to sync refund status with Stripe, but don't fail if it doesn't work
-      try {
-        await StripeRefundSyncService.syncRefundStatus();
-      } catch (syncError) {
-        console.log('Refund sync failed, continuing without sync:', syncError);
-      }
-      
       // Check if user is authenticated before loading history
       const currentUser = await AuthService.getCurrentUser();
       if (!currentUser) {
@@ -58,8 +51,12 @@ export default function HistoryScreen() {
         return;
       }
 
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      // Try to sync refund status with Stripe, but don't fail if it doesn't work
+      try {
+        await StripeRefundSyncService.syncRefundStatus();
+      } catch (syncError) {
+        console.log('Refund sync failed, continuing without sync:', syncError);
+      }
 
       // Get analysis history with person details
       const { data: analyses, error: analysisError } = await supabase
@@ -71,7 +68,7 @@ export default function HistoryScreen() {
             relationship_type
           )
         `)
-        .eq('user_id', user.id)
+        .eq('user_id', currentUser.id)
         .order('created_at', { ascending: false });
 
       if (analysisError) {
