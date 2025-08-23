@@ -10,7 +10,8 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Shield, CircleHelp as HelpCircle, Info, ArrowLeft, Settings as SettingsIcon } from 'lucide-react-native';
+import { Shield, CircleHelp as HelpCircle, Info, ArrowLeft, Settings as SettingsIcon, LogOut } from 'lucide-react-native';
+import { AuthService } from '@/services/auth';
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
@@ -22,6 +23,32 @@ export default function SettingsScreen() {
 
   const showInfo = (title: string, message: string) => {
     Alert.alert(title, message);
+  };
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Confirm Logout',
+      'Are you sure you want to sign out of your account?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Sign Out',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await AuthService.logout();
+              router.replace('/');
+            } catch (error) {
+              console.error('Logout error:', error);
+              Alert.alert('Error', 'Failed to sign out. Please try again.');
+            }
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -74,6 +101,18 @@ export default function SettingsScreen() {
             <Text style={styles.settingText}>About</Text>
           </TouchableOpacity>
         </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Account Actions</Text>
+          <TouchableOpacity
+            style={styles.logoutItem}
+            onPress={handleLogout}
+          >
+            <LogOut size={20} color="#EF4444" />
+            <Text style={styles.logoutText}>Sign Out</Text>
+          </TouchableOpacity>
+        </View>
+
         <View style={styles.footer}>
           <View>
             <Text style={styles.footerText}>Made with love for better relationships</Text>
@@ -167,6 +206,18 @@ const styles = StyleSheet.create({
   settingText: {
     fontSize: 16,
     color: '#374151',
+  },
+  logoutItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    gap: 12,
+  },
+  logoutText: {
+    fontSize: 16,
+    color: '#EF4444',
+    fontWeight: '500',
   },
   footer: {
     alignItems: 'center',
