@@ -372,7 +372,11 @@ export class AuthService {
       }
       
       // Sign out from Supabase
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Supabase signOut error:', error);
+        throw error;
+      }
       console.log('Supabase signOut completed');
     } catch (error) {
       console.error('Logout error:', error);

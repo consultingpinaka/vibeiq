@@ -42,6 +42,8 @@ export default function SettingsScreen() {
               console.log('User confirmed logout');
               await AuthService.logout();
               console.log('Logout successful, navigating to index');
+              // Force navigation to index page
+              router.dismissAll();
               router.replace('/');
             } catch (error) {
               console.error('Logout error:', error);
