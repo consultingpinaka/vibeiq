@@ -4,26 +4,42 @@ import { User } from '@/types/user';
 export class AuthService {
   static async signUpWithPhone(phone: string, password: string): Promise<{ success: boolean; error?: string; message?: string }> {
     try {
-      // Sign up with phone using OTP - no password needed for phone auth
+      // Validate phone number format
+      if (!phone.startsWith('+')) {
+        return { success: false, error: 'Phone number must include country code (e.g., +1234567890)' };
+      }
+
+      console.log('Attempting phone signup with:', phone);
+      
+      // Sign up with phone using OTP
       const { data: otpData, error: otpError } = await supabase.auth.signInWithOtp({
         phone,
         options: {
           shouldCreateUser: true,
-          data: {
-            phone: phone,
-          },
         },
       });
 
       if (otpError) {
         console.error('OTP signup error:', otpError);
+        
+        // Handle specific error cases
+        if (otpError.message.includes('SMS provider')) {
+          return { success: false, error: 'SMS service is not configured. Please contact support or try email signup.' };
+        }
+        if (otpError.message.includes('rate limit')) {
+          return { success: false, error: 'Too many SMS requests. Please wait a few minutes before trying again.' };
+        }
+        if (otpError.message.includes('invalid phone')) {
+          return { success: false, error: 'Invalid phone number format. Please include country code (e.g., +1234567890)' };
+        }
+        
         return { success: false, error: otpError.message };
       }
 
-      console.log('OTP sent successfully to:', phone);
+      console.log('OTP signup initiated for:', phone);
       return { 
         success: true, 
-        message: 'Verification code sent! Please check your SMS messages.' 
+        message: 'Verification code sent to your phone. Please check your SMS messages and enter the 6-digit code.' 
       };
     } catch (error) {
       console.error('Phone signup error:', error);
@@ -80,7 +96,14 @@ export class AuthService {
 
   static async signInWithPhone(phone: string, password: string): Promise<{ success: boolean; error?: string }> {
     try {
-      // For phone sign-in, use OTP method - no password needed
+      // Validate phone number format
+      if (!phone.startsWith('+')) {
+        return { success: false, error: 'Phone number must include country code (e.g., +1234567890)' };
+      }
+
+      console.log('Attempting phone signin with:', phone);
+      
+      // For phone sign-in, use OTP method
       const { data, error } = await supabase.auth.signInWithOtp({
         phone,
         options: {
@@ -89,13 +112,26 @@ export class AuthService {
       });
 
       if (error) {
+        console.error('Phone signin error:', error);
+        
+        // Handle specific error cases
+        if (error.message.includes('SMS provider')) {
+          return { success: false, error: 'SMS service is not configured. Please contact support or try email signin.' };
+        }
+        if (error.message.includes('rate limit')) {
+          return { success: false, error: 'Too many SMS requests. Please wait a few minutes before trying again.' };
+        }
+        if (error.message.includes('User not found')) {
+          return { success: false, error: 'Phone number not registered. Please sign up first.' };
+        }
+        
         return { success: false, error: error.message };
       }
 
-      console.log('OTP sent successfully for sign-in to:', phone);
+      console.log('OTP signin initiated for:', phone);
       return { 
         success: true,
-        message: 'Verification code sent! Please check your SMS messages.'
+        message: 'Verification code sent to your phone. Please check your SMS messages and enter the 6-digit code.'
       };
     } catch (error) {
       console.error('Phone signin error:', error);

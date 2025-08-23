@@ -291,6 +291,7 @@ export default function LoginScreen() {
           }
         }
         // If currentUser is null, stay on login screen
+        return;
       } else {
         Alert.alert('Verification Failed', result.error || 'Invalid verification code. Please try again.');
       }
@@ -1345,7 +1346,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: 'rgba(255, 255, 255, 0.8)',
     textAlign: 'center',
-    lineHeight: 16,
+    fontWeight: '500',
   },
   phoneHintContainer: {
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
