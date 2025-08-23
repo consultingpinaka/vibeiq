@@ -35,6 +35,7 @@ export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const [formData, setFormData] = useState({
     name: '',
+    email: '',
     age: '',
     sex: 'male' as 'male' | 'female' | 'other',
     relationshipStatus: 'single' as 'single' | 'dating' | 'engaged' | 'married' | 'complicated',
@@ -54,6 +55,10 @@ export default function OnboardingScreen() {
 
   const validateForm = (): string | null => {
     if (!formData.name.trim()) return 'Please enter your full name';
+    if (!formData.email.trim()) return 'Please enter your email address';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      return 'Please enter a valid email address';
+    }
     if (!formData.age.trim()) return 'Please enter your age';
     if (!formData.currentJob.trim()) return 'Please enter your current job';
     if (!formData.location.trim()) return 'Please enter your location';
@@ -86,6 +91,7 @@ export default function OnboardingScreen() {
       
       const updatedUser = {
         ...currentUser,
+        email: formData.email.trim(),
         name: formData.name.trim(),
         age,
         dateOfBirth: new Date(), // Default date
@@ -140,6 +146,19 @@ export default function OnboardingScreen() {
               value={formData.name}
               onChangeText={(text) => setFormData(prev => ({ ...prev, name: text }))}
               placeholder="Enter your full name"
+            />
+          </View>
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Email Address *</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.email}
+              onChangeText={(text) => setFormData(prev => ({ ...prev, email: text }))}
+              placeholder="Enter your email address"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
             />
           </View>
 
