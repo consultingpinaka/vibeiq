@@ -16,6 +16,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router';
 import { Heart, Mail, Lock, Eye, EyeOff, Phone } from 'lucide-react-native';
 import { AuthService } from '@/services/auth';
+import { supabase } from '@/lib/supabase';
 
 export default function IndexScreen() {
   const insets = useSafeAreaInsets();
@@ -61,10 +62,12 @@ export default function IndexScreen() {
   const checkAuthStatus = async () => {
     try {
       console.log('Checking authentication status...');
-      const isAuthenticated = await AuthService.isAuthenticated();
-      console.log('Is authenticated:', isAuthenticated);
       
-      if (isAuthenticated) {
+      // Get current session directly
+      const { data: { session }, error } = await supabase.auth.getSession();
+      console.log('Session check:', !!session, error ? `Error: ${error.message}` : 'No error');
+      
+      if (session && session.user) {
         const user = await AuthService.getCurrentUser();
         console.log('Current user:', user?.name, 'Onboarding completed:', user?.onboardingCompleted);
         
