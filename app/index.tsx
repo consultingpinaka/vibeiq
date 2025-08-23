@@ -366,9 +366,6 @@ export default function IndexScreen() {
               </View>
               <Text style={styles.title}>VibeIQ</Text>
               <Text style={styles.tagline}>Daily vibe check, powered by AI</Text>
-              <Text style={styles.subtitle}>
-                {isSignUp ? 'Create your account to get started' : 'Welcome back! Sign in to continue'}
-              </Text>
             </View>
 
             <View style={styles.authMethodToggle}>
