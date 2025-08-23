@@ -152,21 +152,24 @@ export default function LoginScreen() {
       }
     }
 
-    if (!password.trim()) {
-      Alert.alert('Missing Information', 'Please enter your password');
-      return;
-    }
-
-    if (isSignupMode) {
-      const passwordError = validatePassword(password);
-      if (passwordError) {
-        Alert.alert('Invalid Password', passwordError);
+    // Only validate password for email authentication
+    if (loginMethod === 'email') {
+      if (!password.trim()) {
+        Alert.alert('Missing Information', 'Please enter your password');
         return;
       }
 
-      if (password !== confirmPassword) {
-        Alert.alert('Password Mismatch', 'Passwords do not match');
-        return;
+      if (isSignupMode) {
+        const passwordError = validatePassword(password);
+        if (passwordError) {
+          Alert.alert('Invalid Password', passwordError);
+          return;
+        }
+
+        if (password !== confirmPassword) {
+          Alert.alert('Password Mismatch', 'Passwords do not match');
+          return;
+        }
       }
     }
 
@@ -182,6 +185,12 @@ export default function LoginScreen() {
         } else {
           const formattedPhone = formatPhoneNumber(phone.trim());
           result = await AuthService.signUpWithPhone(formattedPhone, password);
+          
+          if (mounted.current && result.success) {
+            setVerificationPhone(formattedPhone);
+            setShowOTPVerification(true);
+            return;
+          }
         }
         
         if (mounted.current && result.success) {
@@ -194,11 +203,6 @@ export default function LoginScreen() {
             if (mounted.current) {
               setShowEmailConfirmation(true);
             }
-          } else {
-            setVerificationPhone(formatPhoneNumber(phone.trim()));
-            if (mounted.current) {
-              setShowOTPVerification(true);
-            }
           }
           return;
         }
@@ -207,7 +211,13 @@ export default function LoginScreen() {
           result = await AuthService.signIn(email.trim().toLowerCase(), password);
         } else {
           const formattedPhone = formatPhoneNumber(phone.trim());
-          result = await AuthService.signInWithPhone(formattedPhone, password);
+          result = await AuthService.signInWithPhone(formattedPhone, '');
+          
+          if (mounted.current && result.success) {
+            setVerificationPhone(formattedPhone);
+            setShowOTPVerification(true);
+            return;
+          }
         }
         
         if (mounted.current && result.success) {
@@ -796,34 +806,37 @@ export default function LoginScreen() {
               </View>
             )}
 
-            <View style={[styles.inputContainer, passwordFocused && styles.inputContainerFocused]}>
-              <Lock size={20} color={passwordFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder={isSignupMode ? "Create a secure password" : "Enter your password"}
-                placeholderTextColor="#9CA3AF"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry={!showPassword}
-                autoCapitalize="none"
-                autoCorrect={false}
-                editable={!isLoading}
-                onFocus={() => setPasswordFocused(true)}
-                onBlur={() => setPasswordFocused(false)}
-              />
-              <TouchableOpacity
-                style={styles.eyeIcon}
-                onPress={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? (
-                  <EyeOff size={20} color="#9CA3AF" />
-                ) : (
-                  <Eye size={20} color="#9CA3AF" />
-                )}
-              </TouchableOpacity>
-            </View>
+            {/* Only show password fields for email authentication */}
+            {loginMethod === 'email' && (
+              <View style={[styles.inputContainer, passwordFocused && styles.inputContainerFocused]}>
+                <Lock size={20} color={passwordFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder={isSignupMode ? "Create a secure password" : "Enter your password"}
+                  placeholderTextColor="#9CA3AF"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!isLoading}
+                  onFocus={() => setPasswordFocused(true)}
+                  onBlur={() => setPasswordFocused(false)}
+                />
+                <TouchableOpacity
+                  style={styles.eyeIcon}
+                  onPress={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? (
+                    <EyeOff size={20} color="#9CA3AF" />
+                  ) : (
+                    <Eye size={20} color="#9CA3AF" />
+                  )}
+                </TouchableOpacity>
+              </View>
+            )}
 
-            {isSignupMode && password.length > 0 && (
+            {isSignupMode && loginMethod === 'email' && password.length > 0 && (
               <View style={styles.passwordStrengthContainer}>
                 <View style={styles.passwordStrengthHeader}>
                   <Text style={styles.passwordStrengthLabel}>Password Strength</Text>
@@ -845,7 +858,7 @@ export default function LoginScreen() {
               </View>
             )}
 
-            {isSignupMode && (
+            {isSignupMode && loginMethod === 'email' && (
               <View style={[styles.inputContainer, confirmPasswordFocused && styles.inputContainerFocused]}>
                 <Lock size={20} color={confirmPasswordFocused ? '#8B5CF6' : '#9CA3AF'} style={styles.inputIcon} />
                 <TextInput
@@ -874,7 +887,7 @@ export default function LoginScreen() {
               </View>
             )}
 
-            {isSignupMode && (
+            {isSignupMode && loginMethod === 'email' && (
               <View style={styles.passwordRequirements}>
                 <Text style={styles.requirementsTitle}>Password Requirements:</Text>
                 <View style={styles.requirementsList}>
@@ -915,27 +928,43 @@ export default function LoginScreen() {
                 <View style={styles.loadingButtonContent}>
                   <ActivityIndicator size="small" color="#FFFFFF" />
                   <Text style={styles.authButtonText}>
-                    {isSignupMode ? 'Creating Account...' : 'Signing In...'}
+                    {loginMethod === 'phone' 
+                      ? (isSignupMode ? 'Sending Verification...' : 'Sending Code...')
+                      : (isSignupMode ? 'Creating Account...' : 'Signing In...')
+                    }
                   </Text>
                 </View>
               ) : (
                 <View style={styles.buttonContent}>
-                  {isSignupMode ? (
+                  {loginMethod === 'phone' ? (
+                    <Phone size={20} color="#FFFFFF" />
+                  ) : isSignupMode ? (
                     <UserPlus size={20} color="#FFFFFF" />
                   ) : (
                     <LogIn size={20} color="#FFFFFF" />
                   )}
                   <Text style={styles.authButtonText}>
-                    {isSignupMode ? 'Create Account' : 'Sign In'}
+                    {loginMethod === 'phone' 
+                      ? (isSignupMode ? 'Send Verification Code' : 'Send Login Code')
+                      : (isSignupMode ? 'Create Account' : 'Sign In')
+                    }
                   </Text>
                 </View>
               )}
             </TouchableOpacity>
 
-            {loginMethod === 'phone' && (
+            {loginMethod === 'phone' && !isSignupMode && (
               <View style={styles.phoneHintContainer}>
                 <Text style={styles.phoneHint}>
-                  📱 Include country code (e.g., +1 for US, +44 for UK)
+                  📱 We'll send you a verification code to sign in
+                </Text>
+              </View>
+            )}
+
+            {loginMethod === 'phone' && isSignupMode && (
+              <View style={styles.phoneHintContainer}>
+                <Text style={styles.phoneHint}>
+                  📱 Include country code (e.g., +1 for US, +44 for UK). We'll send a verification code.
                 </Text>
               </View>
             )}
@@ -959,6 +988,17 @@ export default function LoginScreen() {
                 >
                   <Text style={styles.forgotPasswordLink}>Forgot your password?</Text>
                 </TouchableOpacity>
+              </View>
+            )}
+
+            {loginMethod === 'phone' && (
+              <View style={styles.phoneInfoContainer}>
+                <Text style={styles.phoneInfoText}>
+                  {isSignupMode 
+                    ? 'Phone authentication uses SMS verification codes instead of passwords.'
+                    : 'We\'ll send a verification code to your phone number.'
+                  }
+                </Text>
               </View>
             )}
 
@@ -1295,6 +1335,21 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.8)',
     textAlign: 'center',
     fontWeight: '500',
+  },
+  phoneInfoContainer: {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  phoneInfoText: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.8)',
+    textAlign: 'center',
+    fontWeight: '500',
+    lineHeight: 16,
   },
   resendButton: {
     marginTop: 16,

@@ -4,6 +4,31 @@ import { User } from '@/types/user';
 export class AuthService {
   static async signUpWithPhone(phone: string, password: string): Promise<{ success: boolean; error?: string; message?: string }> {
     try {
+      // First, sign up with phone using OTP (passwordless)
+      const { data: otpData, error: otpError } = await supabase.auth.signInWithOtp({
+        phone,
+        options: {
+          shouldCreateUser: true,
+        },
+      });
+
+      if (otpError) {
+        console.error('OTP signup error:', otpError);
+        return { success: false, error: otpError.message };
+      }
+
+      return { 
+        success: true, 
+        message: 'Please check your phone for the verification code.' 
+      };
+    } catch (error) {
+      console.error('Phone signup error:', error);
+      return { success: false, error: 'An unexpected error occurred' };
+    }
+  }
+
+  static async signUpWithPhoneAndPassword(phone: string, password: string): Promise<{ success: boolean; error?: string; message?: string }> {
+    try {
       const { data, error } = await supabase.auth.signUp({
         phone,
         password,
@@ -50,6 +75,30 @@ export class AuthService {
   }
 
   static async signInWithPhone(phone: string, password: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      // For phone sign-in, use OTP method instead of password
+      const { data, error } = await supabase.auth.signInWithOtp({
+        phone,
+        options: {
+          shouldCreateUser: false,
+        },
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { 
+        success: true,
+        message: 'Please check your phone for the verification code.'
+      };
+    } catch (error) {
+      console.error('Phone signin error:', error);
+      return { success: false, error: 'An unexpected error occurred' };
+    }
+  }
+
+  static async signInWithPhoneAndPassword(phone: string, password: string): Promise<{ success: boolean; error?: string }> {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         phone,
