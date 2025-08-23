@@ -19,6 +19,7 @@ export interface Database {
           hobbies: string | null;
           more_about_you: string | null;
           onboarding_completed: boolean | null;
+          contact_number: string | null;
           created_at: string | null;
           updated_at: string | null;
         };
@@ -39,6 +40,7 @@ export interface Database {
           hobbies?: string | null;
           more_about_you?: string | null;
           onboarding_completed?: boolean | null;
+          contact_number?: string | null;
           created_at?: string | null;
           updated_at?: string | null;
         };
@@ -59,6 +61,7 @@ export interface Database {
           hobbies?: string | null;
           more_about_you?: string | null;
           onboarding_completed?: boolean | null;
+          contact_number?: string | null;
           created_at?: string | null;
           updated_at?: string | null;
         };

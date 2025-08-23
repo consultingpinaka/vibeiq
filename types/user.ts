@@ -1,6 +1,7 @@
 export interface User {
   id: string;
   email: string;
+  contactNumber?: string;
   name: string;
   age: number;
   dateOfBirth: Date;

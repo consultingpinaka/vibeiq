@@ -411,6 +411,7 @@ export class AuthService {
         .upsert({
           id: authUser.id,
           email: user.email,
+          contact_number: user.contactNumber || null,
           name: user.name,
           age: user.age,
           date_of_birth: user.dateOfBirth?.toISOString().split('T')[0] || null,
