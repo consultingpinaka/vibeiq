@@ -43,9 +43,8 @@ export default function SettingsScreen() {
               await AuthService.logout();
               console.log('Logout successful, navigating to index');
               
-              // Navigate to signin screen and reset navigation stack
-              router.dismissAll();
-              router.replace('/');
+              // Simple navigation to signin screen
+              router.push('/');
             } catch (error) {
               console.error('Logout error:', error);
               Alert.alert('Error', 'Failed to sign out. Please try again.');
