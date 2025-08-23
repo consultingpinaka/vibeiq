@@ -260,7 +260,7 @@ export default function PersonDetailsScreen() {
               {mode === 'select' && previousPersons.length > 0 && (
                 <View style={styles.inputGroup}>
                   <Text style={styles.label}>Select Person *</Text>
-                  <View style={styles.searchContainer}>
+                  <View style={[styles.searchContainer, { zIndex: showDropdown ? 1000 : 1 }]}>
                     <TextInput
                       style={styles.searchInput}
                       value={searchQuery}
@@ -274,6 +274,10 @@ export default function PersonDetailsScreen() {
                       }}
                       placeholder="Type or select a person from previous analyses"
                       onFocus={() => setShowDropdown(true)}
+                      onBlur={() => {
+                        // Delay hiding dropdown to allow for item selection
+                        setTimeout(() => setShowDropdown(false), 200);
+                      }}
                     />
                     <TouchableOpacity
                       style={styles.dropdownToggle}
@@ -281,35 +285,35 @@ export default function PersonDetailsScreen() {
                     >
                       <ChevronDown size={20} color="#6B7280" />
                     </TouchableOpacity>
-                  </View>
-                  
-                  {showDropdown && filteredPersons.length > 0 && (
-                    <View style={styles.dropdown}>
-                      {filteredPersons.map((person) => (
-                        <TouchableOpacity
-                          key={person.id}
-                          style={styles.dropdownItem}
-                          onPress={() => handlePersonSelect(person.id)}
-                        >
-                          <View style={styles.personInfo}>
-                            <Text style={styles.personName}>{person.name}</Text>
-                            <Text style={styles.personDetails}>
-                              {person.age} years • {person.relationship_type.replace('_', ' ')}
-                            </Text>
-                          </View>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  )}
-                  
-                  {showDropdown && searchQuery.length > 0 && filteredPersons.length === 0 && (
-                    <View style={styles.dropdown}>
-                      <View style={styles.noResultsItem}>
-                        <Text style={styles.noResultsText}>No matching persons found</Text>
-                        <Text style={styles.noResultsSubtext}>Continue typing to create a new person</Text>
+                    
+                    {showDropdown && filteredPersons.length > 0 && (
+                      <View style={styles.dropdown}>
+                        {filteredPersons.map((person) => (
+                          <TouchableOpacity
+                            key={person.id}
+                            style={styles.dropdownItem}
+                            onPress={() => handlePersonSelect(person.id)}
+                          >
+                            <View style={styles.personInfo}>
+                              <Text style={styles.personName}>{person.name}</Text>
+                              <Text style={styles.personDetails}>
+                                {person.age} years • {person.relationship_type.replace('_', ' ')}
+                              </Text>
+                            </View>
+                          </TouchableOpacity>
+                        ))}
                       </View>
-                    </View>
-                  )}
+                    )}
+                  
+                    {showDropdown && searchQuery.length > 0 && filteredPersons.length === 0 && (
+                      <View style={styles.dropdown}>
+                        <View style={styles.noResultsItem}>
+                          <Text style={styles.noResultsText}>No matching persons found</Text>
+                          <Text style={styles.noResultsSubtext}>Continue typing to create a new person</Text>
+                        </View>
+                      </View>
+                    )}
+                  </View>
                 </View>
               )}
             </>
@@ -606,6 +610,7 @@ const styles = StyleSheet.create({
     borderColor: '#E5E7EB',
     borderRadius: 12,
     backgroundColor: '#F9FAFB',
+    position: 'relative',
   },
   searchInput: {
     flex: 1,
@@ -633,6 +638,11 @@ const styles = StyleSheet.create({
     borderColor: '#E5E7EB',
     borderRadius: 12,
     maxHeight: 250,
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    zIndex: 1000,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
