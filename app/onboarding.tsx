@@ -128,11 +128,11 @@ export default function OnboardingScreen() {
         </TouchableOpacity>
         <View style={styles.headerContent}>
           <View style={styles.iconContainer}>
-            <User size={32} color="#FFFFFF" />
+            <User size={32} color="#FFFFFF" fill="#FFFFFF" />
           </View>
-          <Text style={styles.headerTitle}>Tell Me About Yourself</Text>
+          <Text style={styles.headerTitle}>Tell Us About Yourself</Text>
           <Text style={styles.headerSubtitle}>
-            Help us personalize your experience
+            Complete your profile to get personalized insights
           </Text>
         </View>
       </LinearGradient>
@@ -320,22 +320,22 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   iconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: 'bold',
     color: '#FFFFFF',
-    marginBottom: 4,
+    marginBottom: 2,
   },
   headerSubtitle: {
-    fontSize: 16,
+    fontSize: 14,
     color: 'rgba(255, 255, 255, 0.8)',
     textAlign: 'center',
   },
