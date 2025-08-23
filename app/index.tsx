@@ -245,19 +245,21 @@ export default function IndexScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { paddingTop: 0 }]} edges={['left', 'right', 'bottom']}>
+    <View style={styles.container}>
       <KeyboardAvoidingView 
         style={styles.flex} 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
-        <LinearGradient colors={['#667eea', '#764ba2', '#f093fb']} style={[styles.gradient, { paddingTop: insets.top }]}>
+        <LinearGradient colors={['#667eea', '#764ba2', '#f093fb']} style={styles.gradient}>
           <Animated.View 
             style={[
               styles.content,
               {
                 opacity: fadeAnim,
                 transform: [{ translateY: slideAnim }],
+                paddingTop: insets.top + 20,
+                paddingBottom: insets.bottom + 20,
               },
             ]}
           >
@@ -424,7 +426,7 @@ export default function IndexScreen() {
           </Animated.View>
         </LinearGradient>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
