@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "bolt-expo-nativewind",
-    "slug": "bolt-expo-nativewind",
+    "name": "VibeIQ",
+    "slug": "vibeiq",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "myapp",
+    "scheme": "vibeiq",
     "userInterfaceStyle": "automatic",
     "intentFilters": [
       {
         "action": "VIEW",
         "data": [
           {
-            "scheme": "myapp"
+            "scheme": "vibeiq"
           }
         ],
         "category": ["BROWSABLE", "DEFAULT"]
@@ -20,7 +20,12 @@
     ],
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pinakaconsulting.vibeiq",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+         "NSCameraUsageDescription": "VibeIQ needs camera access to let you capture profile photos and analyze visual expressions."
+      }
     },
     "web": {
       "bundler": "metro",
