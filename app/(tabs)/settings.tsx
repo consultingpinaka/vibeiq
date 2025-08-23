@@ -10,7 +10,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Shield, CircleHelp as HelpCircle, Info, ArrowLeft, Settings as SettingsIcon, LogOut } from 'lucide-react-native';
+import { Shield, Circle as HelpCircle, Info, ArrowLeft, Settings as SettingsIcon, LogOut } from 'lucide-react-native';
 import { AuthService } from '@/services/auth';
 
 export default function SettingsScreen() {
