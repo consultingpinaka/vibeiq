@@ -360,9 +360,23 @@ export class AuthService {
 
   static async logout(): Promise<void> {
     try {
+      console.log('Starting logout process...');
+      
+      // Clear any stored data first
+      try {
+        const AsyncStorage = await import('@react-native-async-storage/async-storage');
+        await AsyncStorage.default.clear();
+        console.log('AsyncStorage cleared');
+      } catch (storageError) {
+        console.error('Error clearing AsyncStorage:', storageError);
+      }
+      
+      // Sign out from Supabase
       await supabase.auth.signOut();
+      console.log('Supabase signOut completed');
     } catch (error) {
       console.error('Logout error:', error);
+      throw error;
     }
   }
 

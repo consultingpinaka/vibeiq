@@ -39,7 +39,9 @@ export default function SettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
+              console.log('User confirmed logout');
               await AuthService.logout();
+              console.log('Logout successful, navigating to index');
               router.replace('/');
             } catch (error) {
               console.error('Logout error:', error);
