@@ -288,7 +288,7 @@ export default function AnalysisUploadScreen() {
         console.log('Using web checkout for web platform');
         
         // Use web checkout for web platform
-        const isWeb = typeof window !== 'undefined';
+        const isWeb = Platform.OS === 'web';
         const successUrl = isWeb 
           ? `${window.location.origin}/web-payment-redirect?personId=${personId}&fromPayment=true`
           : `myapp://payment-success?personId=${personId}&fromPayment=true`;
@@ -306,7 +306,7 @@ export default function AnalysisUploadScreen() {
         if (checkoutResult && checkoutResult.url) {
           const { url } = checkoutResult;
           
-          if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          if (Platform.OS === 'web') {
             // Web: Open in popup window
             if (window.open) {
               const popup = window.open(url, 'stripe-checkout', 'width=600,height=700,scrollbars=yes,resizable=yes');

@@ -4,6 +4,7 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
+  Platform,
   ActivityIndicator,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -38,7 +39,7 @@ export default function PaymentSuccessScreen() {
       console.log('Redirecting to analysis processing immediately...');
       
       // For web, try to close tab and redirect parent
-      if (typeof window !== 'undefined') {
+      if (Platform.OS === 'web') {
         try {
           // If opened in popup, send message to parent and close
           if (window.opener && !window.opener.closed) {

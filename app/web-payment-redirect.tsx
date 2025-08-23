@@ -97,7 +97,7 @@ export default function WebPaymentRedirectScreen() {
 
   // Listen for messages from child windows (if this becomes a parent)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (Platform.OS !== 'web') return;
     
     const handleMessage = (event: MessageEvent) => {
       if (event.data.type === 'PAYMENT_SUCCESS') {
